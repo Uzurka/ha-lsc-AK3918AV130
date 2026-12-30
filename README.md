@@ -35,6 +35,9 @@ a trusted LAN or isolated camera network.
 | Type | Entity | Function |
 | --- | --- | --- |
 | Switch | IR | Actual night state; on requests night, off requests day |
+| Sensor | IR state | Actual day/night state, mode, auto state and exposure attributes |
+| Switch | Full-duplex audio | Bidirectional audio preference, re-applied after camera reboot |
+| Sensor | Firmware version | Running firmware version |
 | Select | IR mode | Automatic, day, night (requested mode) |
 | Button | IR automatic | One-click return to automatic |
 | Update | Firmware | Installed version, signed production release, manual OTA installation |
@@ -42,7 +45,9 @@ a trusted LAN or isolated camera network.
 
 IR reflects the reported hardware state, not just the requested mode, and
 respects the firmware's release-on-light behavior. The local coordinator
-polls the camera every 10 seconds. The public release list is checked
+polls the camera every 5 seconds (matching the old REST sensors). After
+an accepted day/night command it waits one second and re-reads hardware state;
+automatic mode is re-read immediately. The public release list is checked
 hourly (retry in five minutes on error). An unavailable release feed does
 not disable local IR control.
 
@@ -70,12 +75,43 @@ and multiple video consumers.
 
 No YAML, REST commands, shell commands or scripts are needed in HA.
 Existing template entities are not automatically removed: migrate dashboard
-references before deleting old packages. Duplex controls are outside the
-scope of this integration.
+references before deleting old packages. The full-duplex switch replaces the input_boolean helpers and their
+startup/minute synchronization automations. It reads the camera's current
+setting via TCP 8091. After an explicit switch action, the preference is
+saved in the HA config entry even if the camera is offline, and re-applied
+when needed every 60 seconds, including after camera reboot. The requested
+value is shown by the switch; its `actual_duplex` and `synchronized`
+attributes distinguish the confirmed device setting from a pending value.
+Until a preference is explicitly chosen, HA only reads the actual setting.
+The tuning interface is unauthenticated, single-client, and must remain
+on a trusted LAN; do not expose port 8091 to the Internet. With a saved
+preference, the switch remains usable if the control port is unavailable.
+Do not leave a legacy synchronization automation enabled for the same camera.
+
+### Migrating legacy packages
+
+The IR switch, automatic button and IR state sensor replace the REST
+sensor, REST command and template/script entities. IR mode is also available
+as a native select. Full-duplex replaces the helper, shell command and
+periodic automation. Rename the new entities or update old entity IDs in
+dashboards and automations; disable conflicting legacy automations only
+after the new entities have been tested. For the salon, office and entrance
+packages, note the previous `input_boolean` values before disabling both
+legacy duplex automations; explicitly set each new native switch to the
+same value, then verify `synchronized: true`. The select's day/night/auto
+options replace the YAML REST commands and `script.lsc_entree_set_ir_mode`;
+use `select.select_option` in external automations. The state sensor exposes
+all diagnostic fields returned by the firmware, including mode, auto_state,
+release_on_light, hw_exp, trigger_hw_exp, forced_night_hw_exp, day_hw_exp,
+confirm_samples and lock_ms when available. Legacy timer-based temporary
+IR forcing is not in the current packages and is not introduced: the camera
+already handles automatic release when light changes. Frigate entities
+(detection, object counts, recordings, etc.) remain provided by Frigate,
+not this integration.
 
 ## Firmware updates
 
-The integration reads up to 50 releases from the [firmware Forgejo project](https://git.uzurka.fr/uzurka/LSC_AK3918AV130_cam_custom_firmware).
+The integration reads up to 50 releases from the [firmware GitHub project](https://github.com/Uzurka/LSC_AK3918AV130_cam_custom_firmware).
 Only non-draft, non-prerelease numeric tags (v1.4.0 and newer) with both
 exactly named release assets are offered. For example, for v1.4.0:
 
@@ -83,8 +119,7 @@ exactly named release assets are offered. For example, for v1.4.0:
 - `ak_rtsp_firmware_v1.4.0.squashfs.manifest.signed`
 
 The integration itself is versioned independently from the firmware.
-The installer downloads over HTTPS from git.uzurka.fr (same-origin
-redirects only), verifies image size, magic, model, version and SHA-512,
+The installer downloads over HTTPS from GitHub and its explicitly allowed release asset hosts, verifies image size, magic, model, version and SHA-512,
 then uploads the image and signed manifest. The camera independently
 checks the Ed25519 signature with its embedded release key. Installation
 is requested only after the camera confirms the staged version and

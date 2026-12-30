@@ -51,6 +51,9 @@
     "switch": {
       "ir": {
         "name": "IR"
+      },
+      "full_duplex": {
+        "name": "Audio full-duplex"
       }
     },
     "button": {
@@ -71,6 +74,14 @@
     "update": {
       "firmware": {
         "name": "Firmware"
+      }
+    },
+    "sensor": {
+      "ir_state": {
+        "name": "État IR"
+      },
+      "firmware_version": {
+        "name": "Version du firmware"
       }
     }
   }

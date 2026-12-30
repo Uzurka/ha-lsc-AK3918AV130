@@ -10,7 +10,7 @@ from .coordinator import LscCoordinator
 
 # Forward camera even when disabled so reconfigure unloads the same platforms.
 # camera.async_setup_entry only creates an entity when the user opted in.
-PLATFORMS = (Platform.SWITCH, Platform.SELECT, Platform.BUTTON, Platform.UPDATE, Platform.CAMERA)
+PLATFORMS = (Platform.SWITCH, Platform.SENSOR, Platform.SELECT, Platform.BUTTON, Platform.UPDATE, Platform.CAMERA)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -139,7 +139,7 @@ class CameraClient:
         return value
 
     async def night(self) -> dict[str, Any]:
-        result = await self.request("GET", "/api/night")
+        result = await self.request("GET", "/api/night", timeout=5)
         if result.get("mode") not in MODES or result.get("state") not in ("day", "night"):
             raise LscError("Invalid IR state")
         return result
@@ -164,7 +164,7 @@ class CameraClient:
             raise LscError("Invalid IR mode")
         result = await self.request(
             "POST", "/api/night", data=json.dumps({"mode": mode}, separators=(",", ":")).encode(),
-            content_type="application/json", expected=(200, 202),
+            content_type="application/json", expected=(200, 202), timeout=5,
         )
         if result.get("mode") not in MODES or result.get("state") not in ("day", "night"):
             raise LscError("Invalid IR response")
@@ -253,10 +253,14 @@ class ReleaseClient:
             async with asyncio.timeout(timeout):
                 for _ in range(4):
                     parsed = urlsplit(url)
-                    if parsed.scheme != "https" or parsed.netloc != "git.uzurka.fr":
+                    if parsed.scheme != "https" or parsed.netloc not in {
+                        "api.github.com", "github.com", "release-assets.githubusercontent.com",
+                        "objects.githubusercontent.com", "github-releases.githubusercontent.com",
+                    }:
                         raise LscError("Unexpected firmware download source")
                     async with self.session.get(
                         url, allow_redirects=False, timeout=aiohttp.ClientTimeout(total=timeout),
+                        headers={"User-Agent": "LSC-HA-Integration"},
                     ) as response:
                         if response.status in (301, 302, 303, 307, 308):
                             location = response.headers.get("Location")
@@ -272,7 +276,7 @@ class ReleaseClient:
             raise TransportError("Public release server unavailable") from None
 
     async def releases(self) -> tuple[Release, ...]:
-        raw = await self.get_bytes(f"{RELEASES_API}?limit=50&page=1", 2 * 1024 * 1024, 12)
+        raw = await self.get_bytes(f"{RELEASES_API}?per_page=50&page=1", 2 * 1024 * 1024, 12)
         return parse_releases(_json(raw))
 
     async def download(self, release: Release) -> tuple[bytes, bytes]:
