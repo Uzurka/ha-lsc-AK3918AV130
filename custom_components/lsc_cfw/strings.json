@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LSC Custom Firmware",
+        "description": "Enter the camera IPv4 address and its token from /etc/config/http.token (firmware 1.4.0 or later).",
+        "data": {
+          "host": "IPv4 address",
+          "token": "Bearer token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "LSC Custom Firmware",
+        "description": "Enter the new token for this camera.",
+        "data": {
+          "token": "Bearer token"
+        }
+      },
+      "reconfigure": {
+        "title": "LSC Custom Firmware",
+        "description": "Update this camera's IP address and token.",
+        "data": {
+          "host": "IPv4 address",
+          "token": "Bearer token"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a valid unicast IPv4 address.",
+      "invalid_token": "Enter a 64-character hexadecimal token.",
+      "invalid_auth": "The camera rejected the Bearer token.",
+      "cannot_connect": "Could not connect to the camera on port 8080.",
+      "unsupported_firmware": "The camera does not expose the expected v1.4 REST API."
+    },
+    "abort": {
+      "already_configured": "This camera is already configured.",
+      "reauth_successful": "Token updated.",
+      "reconfigure_successful": "Camera configuration updated."
+    }
+  },
+  "entity": {
+    "switch": {
+      "ir": {
+        "name": "IR"
+      }
+    },
+    "button": {
+      "ir_auto": {
+        "name": "IR automatic"
+      }
+    },
+    "select": {
+      "ir_mode": {
+        "name": "IR mode",
+        "state": {
+          "auto": "Automatic",
+          "day": "Day",
+          "night": "Night"
+        }
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  }
+}

@@ -1,0 +1,122 @@
+# LSC Custom Firmware for Home Assistant
+
+A small custom integration for the LSC Smart Connect indoor camera with
+the Anyka AK3918AV130 custom firmware maintained by Uzurka.
+
+**Requires firmware v1.4.0 or later with the REST and OTA APIs, and
+Home Assistant 2026.10 or later (HACS or the built-in Marketplace).**
+
+## Installation
+
+1. In Home Assistant 2026.11+, open **Settings → Marketplace → Add from link**.
+   On 2026.10, use HACS → Custom repositories, category Integration.
+2. Add `https://github.com/Uzurka/ha-lsc-AK3918AV130`.
+3. Install **LSC Custom Firmware** and restart HA if requested.
+4. Open **Settings → Devices & services → Add integration** and search for
+   **LSC Custom Firmware**.
+5. Enter the camera's IPv4 address and Bearer token (raw token or
+   `Bearer <token>`). The HTTP API uses port 8080.
+6. Repeat for each camera. Rename each device in Home Assistant if desired.
+
+Alternatively, copy `custom_components/lsc_cfw` to the Home Assistant
+configuration directory's `custom_components/` and restart HA.
+
+Read the token from `/etc/config/http.token` on your own camera. Do not
+post the token, store it in a public repo, or expose port 8080 to the Internet.
+Home Assistant stores credentials in its config entries; protect your HA
+configuration and backups. The camera API uses plain HTTP, so only use it on
+a trusted LAN or isolated camera network.
+
+## Entities
+
+| Type | Entity | Function |
+| --- | --- | --- |
+| Switch | IR | Actual night state; on requests night, off requests day |
+| Select | IR mode | Automatic, day, night (requested mode) |
+| Button | IR automatic | One-click return to automatic |
+| Update | Firmware | Installed version, signed production release, manual OTA installation |
+
+IR reflects the reported hardware state, not just the requested mode, and
+respects the firmware's release-on-light behavior. The local coordinator
+polls the camera every 10 seconds. The public release list is checked
+hourly (retry in five minutes on error). An unavailable release feed does
+not disable local IR control. Video, recording and talkback stay with your
+existing Frigate/go2rtc setup.
+
+No YAML, REST commands, shell commands or scripts are needed in HA.
+Existing template entities are not automatically removed: migrate dashboard
+references before deleting old packages. Duplex controls are outside the
+scope of this integration.
+
+## Firmware updates
+
+The integration reads up to 50 releases from the [firmware Forgejo project](https://git.uzurka.fr/uzurka/LSC_AK3918AV130_cam_custom_firmware).
+Only non-draft, non-prerelease numeric tags (v1.4.0 and newer) with both
+exactly named release assets are offered. For example, for v1.4.0:
+
+- `ak_rtsp_firmware_v1.4.0.squashfs` (5,242,880 bytes)
+- `ak_rtsp_firmware_v1.4.0.squashfs.manifest.signed`
+
+The integration itself is versioned independently from the firmware.
+The installer downloads over HTTPS from git.uzurka.fr (same-origin
+redirects only), verifies image size, magic, model, version and SHA-512,
+then uploads the image and signed manifest. The camera independently
+checks the Ed25519 signature with its embedded release key. Installation
+is requested only after the camera confirms the staged version and
+signature. It waits up to five minutes for the requested new running
+version plus authenticated API responses after reboot. The OTA worker
+verifies the flash before rebooting; this API does not expose its
+persistent result or the raw partition digest to HA.
+
+**Installation is manual and opt-in on each camera.** Set these keys in
+the camera's existing `/etc/config/http.conf` (preserve other keys) and
+restart ak_rtsp using the documented firmware procedure:
+
+```ini
+enabled=1
+port=8080
+ota_staging=1
+ota_install=1
+```
+
+If installation stays disabled, HA still shows the release version, but
+does not offer an install action. Without a signed release, the latest
+version is unknown until a valid release is published. Do not attach test
+firmwares under a production release's expected filenames.
+
+The integration does not overwrite or delete an already-staged image. If
+an upload/verification fails, inspect the camera's status and logs; clear
+the stage manually only when no installer is running. It never retries an
+ambiguous install POST. If a timeout occurs, do not immediately power-cycle
+or flash again: inspect `/etc/config/ota.result` and
+`/tmp/lsc-ota/install.log` on the camera. One manager per camera is recommended.
+
+**There is no A/B partition or automatic rollback.** Maintain a stock
+backup and a tested recovery method. Use stable power. Install only on
+compatible hardware. Signed downgrades remain possible via the firmware
+API; this initial integration offers newer production releases only.
+No backups, automatic firmware updates, or install-percentage estimates
+are provided.
+
+## IP or token changes
+
+Use Reconfigure on the integration's menu to update the IP/token without
+recreating its entities. The API does not expose a hardware identifier
+yet: registration prevents duplicate IP addresses, and device/entity IDs
+use the config entry ID. Make sure a changed IP points to the same camera.
+Authentication failures trigger Home Assistant's reauthentication flow.
+
+## Development
+
+The protocol tests run without Home Assistant:
+```bash
+python3 -m pip install aiohttp
+python3 -m unittest discover -s tests -v
+```
+
+The test camera simulates the v1.4 REST contract, including rejected
+authorization, binary upload, compact JSON install confirmation, and
+signature refusal. The integration itself must also be tested on a real
+Home Assistant installation before production use.
+
+This project is independent of Action, LSC Smart Connect and Home Assistant.

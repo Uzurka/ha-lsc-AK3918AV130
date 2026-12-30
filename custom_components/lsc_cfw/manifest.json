@@ -1,0 +1,14 @@
+{
+  "domain": "lsc_cfw",
+  "name": "LSC Custom Firmware",
+  "codeowners": [
+    "@Uzurka"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Uzurka/ha-lsc-AK3918AV130",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Uzurka/ha-lsc-AK3918AV130/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

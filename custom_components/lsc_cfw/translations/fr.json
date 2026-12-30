@@ -1,0 +1,68 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LSC Custom Firmware",
+        "description": "Saisissez l'adresse IPv4 de la caméra et son jeton /etc/config/http.token (firmware 1.4.0 ou ultérieur).",
+        "data": {
+          "host": "Adresse IPv4",
+          "token": "Jeton Bearer"
+        }
+      },
+      "reauth_confirm": {
+        "title": "LSC Custom Firmware",
+        "description": "Saisissez le nouveau jeton de cette caméra.",
+        "data": {
+          "token": "Jeton Bearer"
+        }
+      },
+      "reconfigure": {
+        "title": "LSC Custom Firmware",
+        "description": "Modifiez l'adresse IP et le jeton de cette caméra.",
+        "data": {
+          "host": "Adresse IPv4",
+          "token": "Jeton Bearer"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Saisissez une adresse IPv4 unicast valide.",
+      "invalid_token": "Saisissez un jeton de 64 caractères hexadécimaux.",
+      "invalid_auth": "La caméra a refusé le jeton Bearer.",
+      "cannot_connect": "Impossible de joindre la caméra sur le port 8080.",
+      "unsupported_firmware": "La caméra ne fournit pas l'API REST v1.4 attendue."
+    },
+    "abort": {
+      "already_configured": "Cette caméra est déjà configurée.",
+      "reauth_successful": "Jeton mis à jour.",
+      "reconfigure_successful": "Configuration de la caméra mise à jour."
+    }
+  },
+  "entity": {
+    "switch": {
+      "ir": {
+        "name": "IR"
+      }
+    },
+    "button": {
+      "ir_auto": {
+        "name": "IR automatique"
+      }
+    },
+    "select": {
+      "ir_mode": {
+        "name": "Mode IR",
+        "state": {
+          "auto": "Automatique",
+          "day": "Jour",
+          "night": "Nuit"
+        }
+      }
+    },
+    "update": {
+      "firmware": {
+        "name": "Firmware"
+      }
+    }
+  }
+}
