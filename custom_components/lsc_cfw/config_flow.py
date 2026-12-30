@@ -9,7 +9,7 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import AuthError, CameraClient, LscError, TransportError, normalize_host, normalize_token
-from .const import CONF_TOKEN, DOMAIN
+from .const import CONF_RTSP_ENABLED, CONF_TOKEN, DOMAIN
 
 
 class LscConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -32,15 +32,21 @@ class LscConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return None, {"base": "cannot_connect"}
         except LscError:
             return None, {"base": "unsupported_firmware"}
-        return {CONF_HOST: host, CONF_TOKEN: token}, {}
+        data = {CONF_HOST: host, CONF_TOKEN: token}
+        # Reauthentication updates credentials only; never reset the stream option.
+        if CONF_RTSP_ENABLED in user_input:
+            data[CONF_RTSP_ENABLED] = user_input[CONF_RTSP_ENABLED]
+        return data, {}
 
-    def _schema(self, host=None):
+    def _schema(self, host=None, rtsp_enabled=False, reconfigure=False):
         host_field = vol.Required(CONF_HOST, default=host) if host else vol.Required(CONF_HOST)
+        token_field = vol.Optional(CONF_TOKEN) if reconfigure else vol.Required(CONF_TOKEN)
         return vol.Schema({
             host_field: selector.TextSelector(selector.TextSelectorConfig()),
-            vol.Required(CONF_TOKEN): selector.TextSelector(
+            token_field: selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
             ),
+            vol.Optional(CONF_RTSP_ENABLED, default=rtsp_enabled): selector.BooleanSelector(),
         })
 
     async def async_step_user(self, user_input=None):
@@ -74,7 +80,10 @@ class LscConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors = {}
         if user_input is not None:
-            data, errors = await self._validate(user_input)
+            data, errors = await self._validate({
+                **user_input,
+                CONF_TOKEN: user_input.get(CONF_TOKEN) or entry.data[CONF_TOKEN],
+            })
             if data is not None:
                 if any(other.entry_id != entry.entry_id and other.data.get(CONF_HOST) == data[CONF_HOST]
                        for other in self._async_current_entries()):
@@ -82,4 +91,10 @@ class LscConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_update_reload_and_abort(
                     entry, data_updates=data, unique_id=data[CONF_HOST], reason="reconfigure_successful"
                 )
-        return self.async_show_form(step_id="reconfigure", data_schema=self._schema(entry.data[CONF_HOST]), errors=errors)
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self._schema(
+                entry.data[CONF_HOST], entry.data.get(CONF_RTSP_ENABLED, False), reconfigure=True
+            ),
+            errors=errors,
+        )

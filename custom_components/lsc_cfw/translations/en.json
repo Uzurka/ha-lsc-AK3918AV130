@@ -6,7 +6,11 @@
         "description": "Enter the camera IPv4 address and its token from /etc/config/http.token (firmware 1.4.0 or later).",
         "data": {
           "host": "IPv4 address",
-          "token": "Bearer token"
+          "token": "Bearer token",
+          "rtsp_enabled": "Add native RTSP camera (without Frigate)"
+        },
+        "data_description": {
+          "rtsp_enabled": "Enable only when no other server consumes this camera's direct RTSP stream."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,12 @@
         "description": "Update this camera's IP address and token.",
         "data": {
           "host": "IPv4 address",
-          "token": "Bearer token"
+          "token": "Bearer token",
+          "rtsp_enabled": "Add native RTSP camera (without Frigate)"
+        },
+        "data_description": {
+          "rtsp_enabled": "Enable only when no other server consumes this camera's direct RTSP stream.",
+          "token": "Leave blank to keep the current token."
         }
       }
     },

@@ -1,6 +1,7 @@
 """Constants for LSC Custom Firmware."""
 DOMAIN = "lsc_cfw"
 CONF_TOKEN = "token"
+CONF_RTSP_ENABLED = "rtsp_enabled"
 PORT = 8080
 MODEL = "LSC_AK3918AV130"
 IMAGE_SIZE = 5242880

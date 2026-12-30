@@ -16,7 +16,10 @@ Home Assistant 2026.10 or later (HACS or the built-in Marketplace).**
    **LSC Custom Firmware**.
 5. Enter the camera's IPv4 address and Bearer token (raw token or
    `Bearer <token>`). The HTTP API uses port 8080.
-6. Repeat for each camera. Rename each device in Home Assistant if desired.
+6. Optionally select **Add native RTSP camera (without Frigate)**.
+   Leave it disabled when Frigate/go2rtc or another RTSP client already
+   owns the direct camera stream.
+7. Repeat for each camera. Rename each device in Home Assistant if desired.
 
 Alternatively, copy `custom_components/lsc_cfw` to the Home Assistant
 configuration directory's `custom_components/` and restart HA.
@@ -35,13 +38,35 @@ a trusted LAN or isolated camera network.
 | Select | IR mode | Automatic, day, night (requested mode) |
 | Button | IR automatic | One-click return to automatic |
 | Update | Firmware | Installed version, signed production release, manual OTA installation |
+| Camera (optional) | Native RTSP stream | Live video and still images via HA stream |
 
 IR reflects the reported hardware state, not just the requested mode, and
 respects the firmware's release-on-light behavior. The local coordinator
 polls the camera every 10 seconds. The public release list is checked
 hourly (retry in five minutes on error). An unavailable release feed does
-not disable local IR control. Video, recording and talkback stay with your
-existing Frigate/go2rtc setup.
+not disable local IR control.
+
+## Optional native video
+
+Enable native RTSP in the setup or Reconfigure form if you do not use
+Frigate or another direct stream consumer. The integration creates a
+standard `camera` entity in the same HA device, with
+`rtsp://<camera-ip>:554/` using TCP via Home Assistant's stream integration.
+No RTSP credentials are sent (the Bearer token is only for the REST API).
+HA generates photos/thumbnails from its own stream, without a separate
+snapshot endpoint. Live picture cards and `camera.snapshot` use the native
+camera entity. Codec/player compatibility, audio, and any WebRTC provider
+are dependent on HA's streaming stack; two-way audio is not enabled or
+validated by this integration.
+
+Existing installations default to RTSP disabled; use Reconfigure to
+enable it. To change only the streaming setting, leave the token field
+empty. Disabling the optional camera unloads its platform entity; the
+previous disabled/unavailable entity registry entry can be removed in HA
+if you no longer want it. IR and OTA stay available independently.
+Do not enable multiple direct RTSP viewers against the same camera.
+Frigate/go2rtc remain the recommended solution for continuous recordings
+and multiple video consumers.
 
 No YAML, REST commands, shell commands or scripts are needed in HA.
 Existing template entities are not automatically removed: migrate dashboard

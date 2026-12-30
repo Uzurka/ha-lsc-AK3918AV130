@@ -6,7 +6,11 @@
         "description": "Saisissez l'adresse IPv4 de la caméra et son jeton /etc/config/http.token (firmware 1.4.0 ou ultérieur).",
         "data": {
           "host": "Adresse IPv4",
-          "token": "Jeton Bearer"
+          "token": "Jeton Bearer",
+          "rtsp_enabled": "Ajouter le flux RTSP natif (sans Frigate)"
+        },
+        "data_description": {
+          "rtsp_enabled": "À activer uniquement si aucun autre serveur ne consomme directement ce flux RTSP."
         }
       },
       "reauth_confirm": {
@@ -21,7 +25,12 @@
         "description": "Modifiez l'adresse IP et le jeton de cette caméra.",
         "data": {
           "host": "Adresse IPv4",
-          "token": "Jeton Bearer"
+          "token": "Jeton Bearer",
+          "rtsp_enabled": "Ajouter le flux RTSP natif (sans Frigate)"
+        },
+        "data_description": {
+          "rtsp_enabled": "À activer uniquement si aucun autre serveur ne consomme directement ce flux RTSP.",
+          "token": "Laissez vide pour conserver le jeton actuel."
         }
       }
     },
